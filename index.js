@@ -137,12 +137,16 @@ const askAI = async (chatId, userText, photoFileId = null) => {
           { role: 'user', parts: userParts },
         ];
 
+        const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const dynamicSystemInstruction = `${config.systemInstruction}\n\nCurrent Date: ${currentDate}. You have access to real-time information via Google Search. Provide up-to-date and accurate answers.`;
+
         const result = await gemini.models.generateContent({
           model:    model.name,
           contents: contents,
           config: {
-            systemInstruction: config.systemInstruction,
+            systemInstruction: dynamicSystemInstruction,
             maxOutputTokens:   2048,
+            tools: [{ googleSearch: {} }],
           },
         });
 
@@ -161,10 +165,13 @@ const askAI = async (chatId, userText, photoFileId = null) => {
       else if (model.provider === 'openai') {
         if (!openai) throw new Error('OpenAI client not configured');
 
+        const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const dynamicSystemInstruction = `${config.systemInstruction}\n\nCurrent Date: ${currentDate}.`;
+
         const completion = await openai.chat.completions.create({
           model: model.name,
           messages: [
-            { role: 'system', content: config.systemInstruction },
+            { role: 'system', content: dynamicSystemInstruction },
             ...toOpenAIMessages(history),
             { role: 'user', content: userText || '[Image]' },
           ],
